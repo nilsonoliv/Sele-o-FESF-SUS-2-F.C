@@ -1,0 +1,50 @@
+
+
+services:
+  # ==========================================
+  # SERVIÇO DE BACKEND (FastAPI)
+  # ==========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fesf_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mapeamento do volume persistente para o SQLite
+      - sqlite_data:/app/data
+    environment:
+      # Passamos a URL do banco via env var para que o app salve o DB na pasta do Volume
+      - DATABASE_URL=sqlite:////app/data/estoque.db
+    networks:
+      - fesf_network
+    restart: unless-stopped # Reinicia automaticamente caso o container caia
+
+  # ==========================================
+  # SERVIÇO DE FRONTEND (React/Vite + Nginx)
+  # ==========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: fesf_frontend
+    ports:
+      # Mapeia a porta 3000 do Host (sua máquina) para a porta 80 do Container (Nginx)
+      - "3000:80"
+    depends_on:
+      - backend # Garante que o frontend só inicie após o backend
+    networks:
+      - fesf_network
+    restart: unless-stopped
+
+# ==========================================
+# CONFIGURAÇÃO DE REDE VIRTUAL E VOLUMES
+# ==========================================
+networks:
+  fesf_network:
+    driver: bridge # Isola a comunicação dos containers do resto da máquina host
+
+volumes:
+  sqlite_data:
+    name: fesf_sqlite_data # Volume nomeado (persiste independentemente do ciclo de vida do container)

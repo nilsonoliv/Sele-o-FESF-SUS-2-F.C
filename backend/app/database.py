@@ -1,19 +1,20 @@
+import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Utilizaremos um arquivo local SQLite na raiz da pasta backend para facilitar a avaliação.
-SQLALCHEMY_DATABASE_URL = "sqlite:///./fesf_estoque.db"
+# Lê a URL do banco do ambiente Docker (para persistência de dados no Volume).
+# Caso rode fora do Docker (ambiente de desenvolvimento local), cria o arquivo fesf_estoque.db
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./fesf_estoque.db")
 
-# connect_args={"check_same_thread": False} é necessário apenas para o SQLite no FastAPI,
-# pois ele permite que mais de uma thread interaja com a mesma conexão de banco de dados.
+# connect_args={"check_same_thread": False} é necessário apenas para o SQLite no FastAPI
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
 )
 
-# SessionLocal será a fábrica de sessões reais do banco de dados para cada requisição.
+# SessionLocal será a fábrica de sessões reais do banco de dados
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Base é a classe a partir da qual herdaremos para criar os modelos ORM (tabelas).
+# Base é a classe para criar os modelos ORM
 Base = declarative_base()
 
 def get_db():
